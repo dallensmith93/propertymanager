@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum RequestStatus {
+  NEW
+  SUBMITTED
+  UNDER_REVIEW
+  AWAITING_TENANT_INFO
+  ASSIGNED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  ESCALATED
+  CLOSED
+}
+
+enum IssueCategory {
+  PLUMBING
+  HVAC
+  ELECTRICAL
+  APPLIANCE
+  STRUCTURAL
+  PEST
+  LOCKS_SECURITY
+  COMMON_AREA
+  OTHER
+}
+
+model MaintenanceRequest {
+  id                    String         @id @default(uuid())
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  status                RequestStatus  @default(NEW)
+
+  tenantName            String
+  tenantEmail           String
+  tenantPhone           String?
+  propertyName          String
+  unitNumber            String
+  rawDescription        String
+  issueCategory         IssueCategory
+
+  extractionJson        String?
+  followUpQuestionsJson String         @default("[]")
+  followUpAnswersJson   String         @default("[]")
+  routingJson           String?
+  howardStaffSummary    String?
+  handoffSummary        String?
+
+  files           MaintenanceFile[]
+  timelineEvents  TimelineEvent[]
+  internalNotes   InternalNote[]
+}
+
+model MaintenanceFile {
+  id           String   @id @default(uuid())
+  requestId  String
+  request      MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  storedPath   String
+  uploadedAt   DateTime @default(now())
+}
+
+model TimelineEvent {
+  id         String   @id @default(uuid())
+  requestId  String
+  request    MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  type       String
+  at         DateTime @default(now())
+  title      String
+  detail     String?
+  actor      String   @default("SYSTEM")
+}
+
+model InternalNote {
+  id         String   @id @default(uuid())
+  requestId  String
+  request    MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  body       String
+  authorLabel String  @default("Staff")
+  createdAt  DateTime @default(now())
+}
